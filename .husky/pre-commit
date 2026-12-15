@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Hook pré-commit: roda gates (tipo e lint) antes de cada commit.
+# Bloqueia o commit quando qualquer um falhar.
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_ROOT"
+
+echo "==> Hook pré-commit: rodando gates..."
+
+# Tipo (G1)
+echo "   -> typecheck api..."
+(cd api && npx tsc --noEmit) || { echo "ERRO: typecheck api falhou."; exit 1; }
+echo "   -> typecheck web..."
+(cd web && npx tsc --noEmit) || { echo "ERRO: typecheck web falhou."; exit 1; }
+
+# Lint (G2)
+echo "   -> lint api..."
+(cd api && npx eslint src --max-warnings 0) || { echo "ERRO: lint api falhou."; exit 1; }
+echo "   -> lint web..."
+(cd web && npx eslint src --max-warnings 0) || { echo "ERRO: lint web falhou."; exit 1; }
+
+echo "==> Hook pré-commit: gates passaram. Permitindo commit."
+exit 0

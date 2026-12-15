@@ -1,5 +1,6 @@
 import OpenAI from 'openai'
 import { TICKET_CATEGORIES, TICKET_PRIORITIES, TicketCategory, TicketPriority } from '../domain/ticket'
+import { env, isOpenAI } from '../config/env'
 
 export type Classification = {
   category: TicketCategory
@@ -12,6 +13,10 @@ type TicketInput = {
 }
 
 const MODEL = 'gpt-4o-mini'
+
+function openaiClient() {
+  return new OpenAI({ apiKey: env.OPENAI_API_KEY })
+}
 
 function normalize(text: string) {
   return text
@@ -47,10 +52,6 @@ export function suggestReplyFake(input: { customerName: string; title: string })
   return `Olá, ${input.customerName}! Recebemos o seu chamado "${input.title}" e a nossa equipe já está analisando.`
 }
 
-function openaiClient() {
-  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-}
-
 async function classifyWithOpenAI(ticket: TicketInput): Promise<Classification> {
   const completion = await openaiClient().chat.completions.create({
     model: MODEL,
@@ -73,14 +74,18 @@ async function classifyWithOpenAI(ticket: TicketInput): Promise<Classification> 
 }
 
 export async function classifyTicket(ticket: TicketInput): Promise<Classification> {
-  if (process.env.AI_MODE === 'openai') {
+  if (isOpenAI) {
     return classifyWithOpenAI(ticket)
   }
   return classifyFake(ticket)
 }
 
-export async function suggestReply(input: { customerName: string; title: string; description: string }) {
-  if (process.env.AI_MODE === 'openai') {
+export async function suggestReply(input: {
+  customerName: string
+  title: string
+  description: string
+}) {
+  if (isOpenAI) {
     const completion = await openaiClient().chat.completions.create({
       model: MODEL,
       messages: [

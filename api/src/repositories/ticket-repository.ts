@@ -11,12 +11,12 @@ export type TicketUpdate = Partial<Pick<Ticket, 'status' | 'assigneeId' | 'categ
 export interface TicketRepository {
   create(data: { title: string; description: string; customerId: string }): Promise<Ticket>
   findById(id: string): Promise<Ticket | null>
-  findByIdWithDetails(id: string): Promise<any | null>
+  findByIdWithDetails(id: string): Promise<{ id: string; title: string; description: string; status: string; category: string | null; priority: string | null; triageStatus: string; customerId: string; assigneeId: string | null; createdAt: Date; updatedAt: Date; replies: { id: string; ticketId: string; authorId: string; body: string; createdAt: Date; author: { id: string; name: string; role: string } }[]; attachments: { id: string; ticketId: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: Date }[] } | null>
   list(filter: TicketFilter, page: number, pageSize: number): Promise<{ items: Ticket[]; total: number }>
   update(id: string, data: TicketUpdate): Promise<Ticket>
 }
 
-export class PrismaTicketRepository implements TicketRepository {
+class PrismaTicketRepository implements TicketRepository {
   create(data: { title: string; description: string; customerId: string }) {
     return prisma.ticket.create({ data })
   }
@@ -39,7 +39,7 @@ export class PrismaTicketRepository implements TicketRepository {
   }
 
   async list(filter: TicketFilter, page: number, pageSize: number) {
-    const where: any = {}
+    const where: Record<string, unknown> = {}
     if (filter.customerId) where.customerId = filter.customerId
     if (filter.status) where.status = filter.status
     const [items, total] = await Promise.all([

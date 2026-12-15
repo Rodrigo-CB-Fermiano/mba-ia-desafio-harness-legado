@@ -1,11 +1,12 @@
 import { PrismaClient } from '@prisma/client'
 import { classifyTicket } from '../integrations/ai-client'
+import { env } from '../config/env'
 
 const prisma = new PrismaClient({
-  datasources: { db: { url: process.env.DATABASE_URL } },
+  datasources: { db: { url: env.DATABASE_URL } },
 })
 
-const interval = Number(process.env.TRIAGE_INTERVAL_MS || 2000)
+const interval = Number(env.TRIAGE_INTERVAL_MS)
 
 async function runOnce() {
   const tickets = await prisma.ticket.findMany({
@@ -16,14 +17,18 @@ async function runOnce() {
 
   for (const ticket of tickets) {
     try {
-      const result = await classifyTicket(ticket)
+      const result = await classifyTicket({
+        title: ticket.title,
+        description: ticket.description,
+      })
       await prisma.ticket.update({
         where: { id: ticket.id },
         data: { category: result.category, priority: result.priority, triageStatus: 'done' },
       })
       console.log(`chamado ${ticket.id} triado: ${result.category}/${result.priority}`)
-    } catch (err: any) {
-      console.log(`falha na triagem do chamado ${ticket.id}: ${err.message}`)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      console.log(`falha na triagem do chamado ${ticket.id}: ${message}`)
       await prisma.ticket.update({ where: { id: ticket.id }, data: { triageStatus: 'failed' } })
     }
   }

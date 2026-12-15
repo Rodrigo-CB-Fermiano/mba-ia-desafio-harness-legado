@@ -16,8 +16,9 @@ export default function NewTicketPage() {
     try {
       const ticket = await createTicket(title, description)
       navigate(`/tickets/${ticket.id}`)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      setError(message)
     } finally {
       setSaving(false)
     }
