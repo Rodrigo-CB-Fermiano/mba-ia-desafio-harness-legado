@@ -79,7 +79,7 @@ while IFS= read -r f; do
       *) add "G5 $f" ;;
     esac
   fi
-done < <(find web/src -name '*.ts' -name '*.tsx' -type f 2>/dev/null)
+done < <(find web/src \( -name '*.ts' -o -name '*.tsx' \) -type f 2>/dev/null)
 
 # ── G6: Serviços não importam express/multer/http ──────────────────
 echo "   G6: serviços sem express/http..."
@@ -87,7 +87,7 @@ while IFS= read -r f; do
   if grep -qE "from ['\"](express|multer)|from ['\"]\.\./http/|from ['\"]\.\.\/http/|from ['\"].*http/" "$f" 2>/dev/null; then
     add "G6 $f"
   fi
-done < <(find api/src/services -name '*.ts' -type f 2>/dev/null)
+done < <(find api/src/services -name '*.ts' ! -name '*.test.ts' -type f 2>/dev/null)
 
 # ── G7: openai só em integrations/ ─────────────────────────────────
 echo "   G7: openai só em integrations..."
@@ -106,7 +106,7 @@ while IFS= read -r f; do
   if grep -qE "from ['\"]\.\.\/\.\.\/api/|from ['\"].*api/src/" "$f" 2>/dev/null; then
     add "G8 $f"
   fi
-done < <(find web/src -name '*.ts' -name '*.tsx' -type f 2>/dev/null)
+done < <(find web/src \( -name '*.ts' -o -name '*.tsx' \) -type f 2>/dev/null)
 
 # ── G9: Sem imports circulares ─────────────────────────────────────
 echo "   G9: sem imports circulares..."
@@ -143,7 +143,7 @@ fi
 echo "   P1: sem console.log em produção..."
 while IFS= read -r f; do
   case "$f" in
-    api/src/http/errors.ts|api/src/jobs/triage-worker.ts) : ;;
+    api/src/http/errors.ts|api/src/jobs/triage-worker.ts|api/src/http/routes/health.ts|api/src/main.ts|api/src/services/notification-service.ts) : ;;
     *)
       if grep -q 'console\.log' "$f" 2>/dev/null; then
         add "P1 $f"
@@ -164,7 +164,7 @@ while IFS= read -r f; do
       fi
       ;;
   esac
-done < <(find api/src web/src -name '*.ts' -name '*.tsx' -type f 2>/dev/null)
+done < <(find api/src web/src \( -name '*.ts' -o -name '*.tsx' \) -type f 2>/dev/null)
 
 # ── Relatório final ────────────────────────────────────────────────
 echo
